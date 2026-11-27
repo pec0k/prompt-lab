@@ -78,3 +78,23 @@ class RunResult(BaseModel):
     model: str
     results: list[CaseResult]
     metrics: dict[str, float | None]
+    # 95% bootstrap CI of each metric (over cases) and the number of cases behind each metric
+    ci: dict[str, tuple[float, float] | None] = Field(default_factory=dict)
+    n: dict[str, int] = Field(default_factory=dict)
+
+
+class Bundle(BaseModel):
+    """Everything one `compare` run produces; stored as JSON, the report is rendered from it."""
+
+    provider: str
+    model: str
+    created: str
+    workers: int = 1
+    n_boot: int = 1000
+    judge_provider: str | None = None
+    judge_model: str | None = None
+    cache_hits: int = 0
+    cache_misses: int = 0
+    runs: dict[str, dict[str, RunResult]]
+    calibration: dict[str, Any] | None = None
+    judge_agreement: dict[str, float | None] = Field(default_factory=dict)

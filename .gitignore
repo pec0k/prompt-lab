@@ -9,3 +9,6 @@ reports/*
 !reports/.gitkeep
 !reports/demo-mock.md
 !reports/demo-mock.html
+.mypy_cache/
+.prompt-lab-cache/
+!reports/demo-mock.json

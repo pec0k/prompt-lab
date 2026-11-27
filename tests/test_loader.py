@@ -25,10 +25,10 @@ def test_every_prompt_has_changelog_and_user_template(root):
             assert "{{input}}" in spec.user
 
 
-def test_case_counts_between_20_and_30(root):
+def test_at_least_40_cases_per_task(root):
     for task in TASKS:
         cases = load_cases(root, task)
-        assert 20 <= len(cases) <= 30, task
+        assert len(cases) >= 40, task
         assert len({c.id for c in cases}) == len(cases)
 
 

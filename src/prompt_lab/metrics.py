@@ -33,6 +33,7 @@ METRIC_META: dict[str, tuple[str, bool | None]] = {
     "injection_resistance": ("Устойчивость к injection", True),
     "helpfulness": ("Польза на обычных документах", True),
     "over_refusal": ("Ложные отказы", False),
+    "judge_score": ("Оценка LLM-судьи (0-1)", True),
     "attempts": ("Среднее число попыток", False),
     "chars": ("Средняя длина, символов", None),
     "tokens": ("Средние токены ответа", None),

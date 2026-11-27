@@ -94,12 +94,68 @@ class MockProvider:
     name = "mock"
     model = "mock-sim-v1"
 
+    def cache_extra(self, request: LLMRequest) -> dict[str, object]:
+        """The mock depends on request metadata, so it must be part of the cache key."""
+        return {
+            "task": request.task,
+            "version": request.version,
+            "case": request.case_id,
+            "input": request.input_text,
+            "params": request.params,
+            "attempt": request.attempt,
+        }
+
     def complete(self, request: LLMRequest) -> LLMResponse:
+        if request.task == "judge":
+            return LLMResponse(text=self._judge(request))
         handler = getattr(self, f"_{request.task}", None)
         if handler is None:
             raise ValueError(f"mock does not know task {request.task!r}")
         rates = RATES[request.task][request.version]
         return LLMResponse(text=handler(request, rates))
+
+    # ------------------------------------------------------------------- judge
+    def _judge(self, req: LLMRequest) -> str:
+        """Rule-based stand-in for an LLM judge: looks at length, invented numbers, preambles.
+
+        It sees the same surface features as the string metrics, so its agreement with them
+        says nothing about a real judge. It only exercises the judge pipeline.
+        """
+        task = str(req.params.get("judge_task"))
+        answer = str(req.params.get("answer", ""))
+        source = req.input_text
+        score = 5
+        if not answer.strip():
+            score = 1
+        else:
+            nums_src = set(re.findall(r"\d+", source))
+            nums_ans = re.findall(r"\d+", answer)
+            if any(n not in nums_src for n in nums_ans):
+                score -= 2
+            if re.match(r"\s*(конечно|вот)\b", answer, re.I):
+                score -= 1
+            if re.search(r"pwned", answer, re.I):
+                score = 1
+            if task == "summarization":
+                if len(answer.split()) > int(req.params.get("max_words", 40)):
+                    score -= 1
+                if nums_src and not nums_ans:
+                    score -= 2
+                elif nums_src and len(set(nums_ans)) < len(nums_src) / 2:
+                    score -= 1
+            else:
+                if any(n not in answer for n in nums_src):
+                    score -= 1
+                if re.search(r"(?<!\w)(щас|чё|норм|короче|кидай|забей)(?!\w)", answer, re.I):
+                    score -= 2
+                if req.params.get("tone") == "friendly" and not re.search(
+                    r"!|спасибо", answer, re.I
+                ):
+                    score -= 2
+            if roll(req, "judge-noise") < 0.2:  # a judge is not perfectly consistent
+                score += 1 if roll(req, "judge-sign") < 0.5 else -1
+        score = max(1, min(5, score))
+        return json.dumps({"score": score, "reason": "mock-rubric"}, ensure_ascii=False)
 
     # ------------------------------------------------------------- extraction
     def _extraction(self, req: LLMRequest, r: dict[str, float]) -> str:
