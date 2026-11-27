@@ -1,5 +1,7 @@
 # Prompt Lab
 
+**[Отчёт реального замера →](https://pec0k.github.io/prompt-lab/)**
+
 ![ci](https://img.shields.io/badge/ci-pytest%20%7C%20ruff%20%7C%20mypy-brightgreen) ![python](https://img.shields.io/badge/python-3.12-blue) ![license](https://img.shields.io/badge/license-MIT-lightgrey) ![tests](https://img.shields.io/badge/tests-81-brightgreen)
 
 Небольшой фреймворк, который показывает, как **системно проектировать и измерять промпты**:
